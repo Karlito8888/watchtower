@@ -1,7 +1,8 @@
 # AGENTS.md — watchtower
 
 Crypto market dashboard: top 250 coins, sparklines, per-coin price chart. Portfolio piece,
-live at `https://watchtower.charmaweb.com`.
+live at `https://watchtower.charmaweb.com` (Philippine audience, credit CharmaWeb) and
+`https://watchtower.charlesbourgault.com` (French audience, credit Charles Bourgault).
 
 ## What is NOT here
 
@@ -70,6 +71,9 @@ vp run gate     # astro check + vp check + astro build, what CI runs
 `.astro` files are covered by `astro check` only. Never `vp dev` / `vp build` here: they start
 bare Vite, Astro runs through the package scripts.
 
-Deploy: push to `main`. `wrangler.jsonc` publishes `dist/` as a Cloudflare Worker with static
-assets on the custom domain. Repo secret `CLOUDFLARE_API_TOKEN`, repo variable
-`CLOUDFLARE_ACCOUNT_ID`, same as `abaddon`.
+Deploy: push to `main`. `deploy.yml` builds twice: the gate build (`SITE_DOMAIN` unset, so
+`charmaweb.com`) goes to Worker `watchtower` with repo secret `CLOUDFLARE_API_TOKEN` and variable
+`CLOUDFLARE_ACCOUNT_ID`, same as `abaddon`; then `SITE_DOMAIN=charlesbourgault.com vp run build`
+goes to `wrangler deploy --env charlesbourgault` (Worker `watchtower-charlesbourgault`) with
+secret `CHARLESBOURGAULT_CLOUDFLARE_API_TOKEN` and variable `CHARLESBOURGAULT_CLOUDFLARE_ACCOUNT_ID`.
+`site` (`astro.config.mjs`) drives the canonical, `robots.txt` and the footer credit.

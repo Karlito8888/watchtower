@@ -4,5 +4,11 @@
   "assets": { "directory": "./dist", "not_found_handling": "404-page" },
   "routes": [{ "pattern": "watchtower.charmaweb.com", "custom_domain": true }],
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  // French audience: the same build rebuilt with SITE_DOMAIN=charlesbourgault.com, deployed to that account.
+  "env": {
+    "charlesbourgault": {
+      "routes": [{ "pattern": "watchtower.charlesbourgault.com", "custom_domain": true }]
+    }
+  }
 }

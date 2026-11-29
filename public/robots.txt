@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://watchtower.charmaweb.com/sitemap-index.xml

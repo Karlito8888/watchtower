@@ -3,7 +3,8 @@ import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
-  site: "https://watchtower.charmaweb.com",
+  // Built once per brand domain (deploy.yml): charmaweb.com for the Philippines, charlesbourgault.com for France.
+  site: `https://watchtower.${process.env.SITE_DOMAIN ?? "charmaweb.com"}`,
   trailingSlash: "never",
   build: { format: "file" },
   compressHTML: true,

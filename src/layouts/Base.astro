@@ -7,6 +7,10 @@ type Props = { title: string; description: string; noindex?: boolean };
 const { title, description, noindex = false } = Astro.props;
 // build.format "file" leaves the extension in the pathname; the live host serves the clean form.
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Astro.site);
+// One build per brand domain (astro.config.mjs): the credit follows the host.
+const [builder, builderUrl] = Astro.site!.hostname.endsWith("charlesbourgault.com")
+  ? ["Charles Bourgault", "https://charlesbourgault.com"]
+  : ["CharmaWeb", "https://charmaweb.com"];
 ---
 
 <!doctype html>
@@ -68,7 +72,7 @@ const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Ast
 
     <footer class="site-footer container">
       Data by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a>, public API, refreshed every minute.
-      Built with Astro by <a href="https://charmaweb.com" rel="noopener">CharmaWeb</a>.
+      Built with Astro by <a href={builderUrl} rel="noopener">{builder}</a>.
     </footer>
 
     <script>

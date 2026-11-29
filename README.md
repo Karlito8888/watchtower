@@ -1,7 +1,8 @@
 # Watchtower
 
 Top 250 cryptocurrencies by market cap, with prices, 7 day sparklines, multi-period changes and
-a price chart per coin. Live at https://watchtower.charmaweb.com.
+a price chart per coin. Live at https://watchtower.charmaweb.com and
+https://watchtower.charlesbourgault.com (same build, host-specific credit).
 
 Data: CoinGecko public API, called from the browser without an API key. Each visitor spends
 their own IP quota; responses are cached in `sessionStorage` for a minute.

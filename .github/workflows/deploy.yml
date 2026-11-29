@@ -19,3 +19,12 @@ jobs:
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           command: deploy
+      # Same demo for the French audience: rebuilt for its own host and credit, deployed to that account.
+      - run: vp run build
+        env: { SITE_DOMAIN: charlesbourgault.com }
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CHARLESBOURGAULT_CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CHARLESBOURGAULT_CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: deploy --env charlesbourgault
