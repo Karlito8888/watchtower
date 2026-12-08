@@ -1,13 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
 import Constellation from "../components/Constellation.astro";
+import Aside from "../components/Aside.astro";
 
+// [key, label, key of the line under the value]
 const stats = [
-  ["cap", "Market cap"],
-  ["vol", "24h volume"],
-  ["btc", "BTC dominance"],
-  ["eth", "ETH dominance"],
-  ["coins", "Active coins"],
+  ["cap", "Market cap", "capchg"],
+  ["vol", "24h volume", "volshare"],
+  ["btc", "BTC dominance", ""],
+  ["eth", "ETH dominance", "pair"],
+  ["coins", "Active coins", ""],
 ] as const;
 const columns = [
   ["rank", "#", ""],
@@ -33,7 +35,6 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     <h1 class="visually-hidden">Crypto market overview</h1>
     <Constellation />
 
-
     <!-- Shared gradients for the sparklines in the table rows. -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
@@ -48,79 +49,104 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
       </defs>
     </svg>
 
-    <section class="stats" aria-label="Global market">
+    <dl class="card strip" aria-label="Global market">
       {
-        stats.map(([key, label]) => (
-          <div class="card tile">
-            <span class="label">{label}</span>
-            <span class="value num skeleton" data-stat={key}>&nbsp;</span>
-            {key === "cap" && <span class="sub num" data-stat="capchg" />}
+        stats.map(([key, label, sub]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd class="skeleton" data-stat={key}>
+              &nbsp;
+            </dd>
+            {sub && <dd class="sub" data-stat={sub} />}
+            {key === "btc" && (
+              <dd class="dom" aria-hidden="true">
+                <i class="dom-btc" data-dom="btc" />
+                <i class="dom-eth" data-dom="eth" />
+              </dd>
+            )}
           </div>
         ))
       }
-    </section>
+    </dl>
 
-    <div class="toolbar">
-      <label class="visually-hidden" for="coin-search">Search coins by name or symbol</label>
-      <input id="coin-search" class="ctrl search" type="search" placeholder="Search coins" autocomplete="off" data-search />
-      <div class="seg" role="group" aria-label="Coins to show">
-        <button type="button" class="ctrl" data-tab="all" aria-pressed="true">All</button>
-        <button type="button" class="ctrl" data-tab="fav" aria-pressed="false">
-          Favourites <span class="badge num" data-fav-count>0</span>
-        </button>
-      </div>
-      <button type="button" class="ctrl" data-hide aria-pressed="true">Hide stablecoins</button>
-      <div class="seg" role="group" aria-label="Number of coins">
-        <button type="button" class="ctrl" data-top="50" aria-pressed="false">Top 50</button>
-        <button type="button" class="ctrl" data-top="100" aria-pressed="false">Top 100</button>
-        <button type="button" class="ctrl" data-top="250" aria-pressed="true">Top 250</button>
-      </div>
-      <label class="visually-hidden" for="coin-sort">Sort by</label>
-      <select id="coin-sort" class="ctrl sort-select" data-sort-select>
-        {columns.filter(([k]) => k !== "name").map(([key, label]) => <option value={key}>{key === "rank" ? "Market cap rank" : label}</option>)}
-      </select>
-    </div>
+    <div class="board">
+      <div class="board-main">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <label class="visually-hidden" for="coin-search">Search coins by name or symbol</label>
+            <input id="coin-search" class="search" type="search" placeholder="Search coins" autocomplete="off" aria-keyshortcuts="/" data-search />
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+          <div class="tabs" role="group" aria-label="Coins to show">
+            <button type="button" data-tab="all" aria-pressed="true">All</button>
+            <button type="button" data-tab="fav" aria-pressed="false">
+              Favourites <span class="badge num" data-fav-count>0</span>
+            </button>
+          </div>
+          <button type="button" class="switch" data-hide aria-pressed="true">
+            <span class="track" aria-hidden="true"></span>Hide stablecoins
+          </button>
+          <div class="selects">
+            <label class="visually-hidden" for="coin-top">Number of coins</label>
+            <select id="coin-top" class="ctrl" data-top-select>
+              <option value="50">Top 50</option>
+              <option value="100">Top 100</option>
+              <option value="250">Top 250</option>
+            </select>
+            <label class="visually-hidden" for="coin-sort">Sort by</label>
+            <select id="coin-sort" class="ctrl sort-select" data-sort-select>
+              {columns.filter(([k]) => k !== "name").map(([key, label]) => <option value={key}>{key === "rank" ? "Market cap rank" : label}</option>)}
+            </select>
+          </div>
+        </div>
 
-    <p class="visually-hidden" role="status" aria-live="polite" data-count></p>
-    <p class="status" data-kind="error" data-error hidden>
-      <span data-error-text></span>
-      <button type="button" class="ctrl" data-retry>Retry</button>
-    </p>
-    <p class="status" data-empty hidden></p>
+        <p class="visually-hidden" role="status" aria-live="polite" data-count></p>
+        <p class="status" data-kind="error" data-error hidden>
+          <span data-error-text></span>
+          <button type="button" class="ctrl" data-retry>Retry</button>
+        </p>
+        <p class="status" data-empty hidden></p>
 
-    <div class="card table-wrap" data-wrap aria-busy="true">
-      <table>
-        <caption class="visually-hidden">Top cryptocurrencies by market cap</caption>
-        <thead>
-          <tr>
-            <th scope="col" data-sort="rank" class="c-rank"><button type="button">#</button></th>
-            <th scope="col" class="c-star"><span class="visually-hidden">Favourite</span></th>
-            <th scope="col" data-sort="name" class="l c-coin"><button type="button">Coin</button></th>
-            {
-              ["price", "h1", "h24", "d7", "d30", "y1", "mcap", "vol"].map((k) => {
-                const { key, label } = th(k);
-                return (
-                  <th scope="col" data-sort={key} class={`c-${key}`}>
-                    <button type="button">{label}</button>
-                  </th>
-                );
-              })
-            }
-            <th scope="col" class="spark-h c-spark">Last 7 days</th>
-          </tr>
-        </thead>
-        <tbody data-tbody>
-          {
-            Array.from({ length: 12 }, () => (
-              <tr class="sk">
-                <td colspan="12">
-                  <div class="skeleton" />
-                </td>
+        <div class="card table-wrap" data-wrap aria-busy="true">
+          <table>
+            <caption class="visually-hidden">Top cryptocurrencies by market cap</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-sort="rank" class="c-rank"><button type="button">#</button></th>
+                <th scope="col" class="c-star"><span class="visually-hidden">Favourite</span></th>
+                <th scope="col" data-sort="name" class="l c-coin"><button type="button">Coin</button></th>
+                {
+                  ["price", "h1", "h24", "d7", "d30", "y1", "mcap", "vol"].map((k) => {
+                    const { key, label } = th(k);
+                    return (
+                      <th scope="col" data-sort={key} class={`c-${key}`}>
+                        <button type="button">{label}</button>
+                      </th>
+                    );
+                  })
+                }
+                <th scope="col" class="spark-h c-spark">Last 7 days</th>
               </tr>
-            ))
-          }
-        </tbody>
-      </table>
+            </thead>
+            <tbody data-tbody>
+              {
+                Array.from({ length: 12 }, () => (
+                  <tr class="sk">
+                    <td colspan="12">
+                      <div class="skeleton" />
+                    </td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <Aside kind="home" />
     </div>
   </div>
 
@@ -150,33 +176,126 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     }
   }
 
-  /* Banner */
-  .stats {
+  /* Global figures: one card, cells split by rules. Phones: 2 columns under a full-width market cap. */
+  .strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
+    grid-template-columns: 1fr 1fr;
+    font-variant-numeric: tabular-nums;
   }
-  .tile {
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  .strip > div {
     min-width: 0;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
   }
-  .tile .label {
-    font-size: 13px;
+  .strip > div:first-child {
+    grid-column: 1 / -1;
+    border-top: 0;
+  }
+  .strip > div:nth-child(odd):not(:first-child) {
+    border-left: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .strip {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .strip > div,
+    .strip > div:first-child {
+      grid-column: auto;
+      border-top: 0;
+    }
+    .strip > div + div {
+      border-left: 1px solid var(--border);
+    }
+  }
+  .strip dt {
+    font-size: var(--text-xs);
+    font-weight: 500;
     color: var(--muted);
   }
-  .tile .value {
-    font-size: clamp(18px, 2.2vw, 24px);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    min-width: 5ch;
+  .strip dd {
     width: fit-content;
+    min-width: 5ch;
+    font-size: var(--text-xl);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
   }
-  .tile .sub {
-    font-size: 13px;
+  .strip dd.sub {
     min-height: 1.5em;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .strip dd.sub.up {
+    color: var(--up);
+  }
+  .strip dd.sub.down {
+    color: var(--down);
+  }
+  .dom {
+    display: flex;
+    width: 100% !important;
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .dom i {
+    display: block;
+    width: 0;
+    transition: width 0.6s ease;
+  }
+  .dom-btc {
+    background: var(--warn);
+  }
+  .dom-eth {
+    background: var(--accent);
+  }
+
+  /* Board: table and context rail. The rail sticks beside the table from 1200 px, sits above it below. */
+  .board {
+    display: grid;
+    gap: 16px;
+  }
+  .board-main {
+    container: board / inline-size;
+    min-width: 0;
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  @media (min-width: 1200px) {
+    .board {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: start;
+    }
+    .board > .aside {
+      position: sticky;
+      top: calc(var(--header-h) + 16px);
+      max-height: calc(100dvh - var(--header-h) - 32px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+  @media (max-width: 1199px) {
+    .board > .aside {
+      order: -1;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .board > .aside {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+  /* Phones: the reading's sentence and breadth only; the Favourites tab is the watchlist. */
+  @media (max-width: 767px) {
+    .board > .aside .movers,
+    .board > .aside [data-watch] {
+      display: none;
+    }
   }
 
   /* Toolbar */
@@ -184,50 +303,144 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 10px 16px;
+  }
+  .search-box {
+    position: relative;
+    flex: 1 1 200px;
+    max-width: 300px;
+    color: var(--muted);
+  }
+  .search-box svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    translate: 0 -50%;
+    pointer-events: none;
   }
   .search {
-    flex: 1 1 220px;
-    max-width: 340px;
-    cursor: text;
-    padding-inline: 14px;
+    width: 100%;
+    height: 36px;
+    padding: 0 34px 0 34px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: var(--text-sm);
+    transition: border-color 0.15s;
+  }
+  .search::placeholder {
+    color: var(--muted);
+  }
+  .search:hover {
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
   }
   .search:focus-visible {
     outline-offset: 0;
     border-color: var(--accent);
   }
-  .seg {
-    display: inline-flex;
-    gap: 4px;
-    padding: 3px;
-    background: var(--surface);
+  .search-box kbd {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    translate: 0 -50%;
+    padding: 0 6px;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: 5px;
+    font: inherit;
+    font-size: 11px;
+    line-height: 18px;
+    pointer-events: none;
   }
-  .seg .ctrl {
-    height: 28px;
-    border-color: transparent;
-    background: transparent;
+  .search:focus ~ kbd,
+  .search:not(:placeholder-shown) ~ kbd {
+    display: none;
   }
-  .seg .ctrl:hover {
-    background: var(--surface-2);
+  .tabs {
+    display: flex;
+    align-self: stretch;
+    gap: 2px;
+    border-bottom: 1px solid var(--border);
   }
-  .seg .ctrl[aria-pressed="true"] {
-    background: var(--accent);
+  .tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: -1px;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tabs button:hover {
+    color: var(--fg);
+  }
+  .tabs button[aria-pressed="true"] {
+    color: var(--fg);
+    border-bottom-color: var(--accent);
   }
   .badge {
     min-width: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: 11px;
     line-height: 18px;
     text-align: center;
     background: var(--surface-2);
+    color: var(--muted);
+  }
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .switch:hover {
     color: var(--fg);
   }
-  .ctrl[aria-pressed="true"] .badge {
-    background: rgb(255 255 255 / 0.25);
-    color: #fff;
+  .switch .track {
+    position: relative;
+    width: 30px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background 0.15s;
+  }
+  .switch .track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    transition: translate 0.18s ease-out;
+  }
+  .switch[aria-pressed="true"] .track {
+    background: var(--accent);
+  }
+  .switch[aria-pressed="true"] .track::after {
+    translate: 12px 0;
+  }
+  .selects {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .selects .ctrl {
+    border-radius: 10px;
+    font-size: var(--text-sm);
   }
 
   /* Table */
@@ -244,22 +457,24 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     min-width: 1000px;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .market th,
   .market td {
-    padding: 9px 8px;
+    padding: 12px 8px;
     text-align: right;
     white-space: nowrap;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--hair);
   }
   .market tbody tr:last-child td {
     border-bottom: 0;
   }
   .market thead th {
+    padding-block: 11px;
     background: var(--surface);
+    border-bottom-color: var(--border);
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-xs);
     font-weight: 500;
     cursor: pointer;
     user-select: none;
@@ -279,6 +494,10 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
   .market th[aria-sort] button {
     color: var(--fg);
   }
+  .market th[aria-sort="ascending"] button::after,
+  .market th[aria-sort="descending"] button::after {
+    color: var(--accent);
+  }
   .market th[aria-sort="ascending"] button::after {
     content: " \2191";
   }
@@ -288,6 +507,10 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
   .market .l,
   .market td.coin {
     text-align: left;
+  }
+  /* A set width on Coin hands the spare width to the number columns instead of a gap before Price. */
+  .market th.c-coin {
+    width: 230px;
   }
   .market tbody tr {
     background: var(--surface);
@@ -310,6 +533,9 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
   .muted {
     color: var(--muted);
   }
+  .market td.c-price {
+    font-weight: 500;
+  }
   .market td.coin a {
     display: inline-flex;
     align-items: center;
@@ -320,11 +546,14 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     background: var(--surface-2);
   }
   .market td.coin .nm {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 600;
   }
   .market td.coin .sym {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .market td.spark {
     padding-block: 4px;
@@ -357,13 +586,13 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
 
   /* Micro-interactions: the star pop lives in scripts/fx.ts (a keyframe on [aria-pressed] would replay on every refresh). */
   @media (prefers-reduced-motion: no-preference) {
-    .toolbar .ctrl {
+    .selects .ctrl {
       transition:
         border-color 0.15s,
         background 0.15s,
         transform 0.12s;
     }
-    .toolbar .ctrl:active {
+    .selects .ctrl:active {
       transform: scale(0.96);
     }
     .market td.coin a {
@@ -386,27 +615,25 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     background: var(--surface);
   }
 
-  /* Responsive tiers: columns leave in order of usefulness, the sort select replaces hidden headers. */
+  /* Responsive tiers on the table's own width (the rail takes 316 px from 1200 px up): columns leave in
+     order of usefulness, the sort select replaces hidden headers. */
   .sort-select {
     display: none;
   }
-  @media (max-width: 1399px) {
+  @container board (width < 1350px) {
     .market .c-h1,
     .market .c-d30 {
       display: none;
     }
-    /* The longest of 250 names ("EigenCloud (prev. EigenLayer)") would otherwise set the table width. */
     .market td.coin .nm {
       max-width: 140px;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .market td.spark svg {
       width: 96px;
       height: 32px;
     }
   }
-  @media (max-width: 1199px) {
+  @container board (width < 1160px) {
     .market table {
       min-width: 0;
     }
@@ -418,8 +645,8 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
       display: inline-flex;
     }
   }
-  /* Tablet portrait: PHP prices are the widest, 7 columns with tighter cells. */
-  @media (max-width: 1023px) {
+  /* Narrow tables: PHP prices are the widest, 7 columns with tighter cells. */
+  @container board (width < 985px) {
     .market .c-d7 {
       display: none;
     }
@@ -427,12 +654,12 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     .market td {
       padding-inline: 6px;
     }
+    .market th.c-coin {
+      width: auto;
+    }
   }
   /* Phones: each row becomes a two-line grid card, no horizontal scroll, no thead. */
-  @media (max-width: 767px) {
-    .stats .tile:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
+  @container board (width < 730px) {
     .market thead,
     .market .c-rank,
     .market .c-d7,
@@ -452,7 +679,7 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
       align-items: center;
       column-gap: 10px;
       padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--hair);
     }
     .market tbody tr:last-child {
       border-bottom: 0;
@@ -480,8 +707,7 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
       grid-row: 1 / 3;
     }
     .market td.coin .nm {
-      overflow: hidden;
-      text-overflow: ellipsis;
+      max-width: none;
     }
     .market td.coin .sym {
       line-height: 1.1;
@@ -495,7 +721,7 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     }
     .market .c-h24 {
       grid-area: h24;
-      font-size: 12px;
+      font-size: var(--text-xs);
     }
     .market td.spark {
       grid-area: spark;
@@ -503,6 +729,13 @@ const th = (key: string) => ({ key, label: col(key)[1], cls: col(key)[2] });
     .market td.spark svg {
       width: 72px;
       height: 30px;
+    }
+    .toolbar .search-box {
+      max-width: none;
+      flex-basis: 100%;
+    }
+    .selects {
+      margin-left: 0;
     }
   }
 </style>

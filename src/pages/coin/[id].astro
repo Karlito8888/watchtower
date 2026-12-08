@@ -1,5 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Aside from "../../components/Aside.astro";
 
 export async function getStaticPaths() {
   const res = await fetch(
@@ -32,31 +33,29 @@ const ranges = [
   ["Max", "max"],
 ] as const;
 
-// `sub`: second line under the value. `bar`: supply progress bar.
-const rows = [
-  { key: "marketCap", label: "Market cap" },
-  { key: "fdv", label: "Fully diluted valuation" },
-  { key: "volume", label: "Volume (24h)" },
-  { key: "high", label: "24h high" },
-  { key: "low", label: "24h low" },
-  { key: "circ", label: "Circulating supply", sub: true, bar: true },
-  { key: "total", label: "Total supply" },
-  { key: "max", label: "Max supply" },
-  { key: "ath", label: "All-time high", sub: true },
-  { key: "atl", label: "All-time low", sub: true },
-];
+// The returns ribbon under the chart: [data key, label].
+const returns = [
+  ["h1", "1h"],
+  ["h24", "24h"],
+  ["d7", "7d"],
+  ["d30", "30d"],
+  ["y1", "1y"],
+] as const;
 ---
 
 <Base
   title={`${name} (${ticker}) price and chart | Watchtower`}
   description={`Live ${name} (${ticker}) price, market cap, supply and interactive price chart.`}
 >
-  <div data-coin={id} data-name={name}>
-    <a class="back" href="/">← Markets</a>
+  <div class="coin-page" data-coin={id} data-name={name} data-loading>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/">Markets</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
+    </nav>
 
     <header class="head">
-      <img src={image} alt="" width="40" height="40" transition:name={`coin-${id}`} />
-      <h1><span class="nm" transition:name={`coin-name-${id}`}>{name}</span> <span class="symbol">{ticker}</span></h1>
+      <img src={image} alt="" width="44" height="44" transition:name={`coin-${id}`} />
+      <h1><span class="nm" transition:name={`coin-name-${id}`}>{name}</span></h1>
+      <span class="badge">{ticker}</span>
       <span class="badge num">Rank #{rank}</span>
       <button class="ctrl fav" type="button" data-fav aria-pressed="false" aria-label={`Favourite ${name}`}>
         <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -66,62 +65,97 @@ const rows = [
       </button>
     </header>
 
-    <div class="layout">
-      <section class="card chart-card" aria-label="Price chart">
-        <div class="toolbar">
-          <div class="legend">
-            <strong class="num" data-legend-price>–</strong>
-            <span class="muted num" data-legend-date></span>
-            <span class="pill num" data-range-change></span>
-          </div>
-          <div class="ranges" role="group" aria-label="Chart range">
-            {
-              ranges.map(([label, days]) => (
-                <button
-                  class:list={["ctrl", { active: days === "7" }]}
-                  type="button"
-                  data-days={days}
-                  aria-pressed={days === "7"}
-                >
-                  {label}
-                </button>
-              ))
-            }
-          </div>
-        </div>
-        <div class="chart-wrap">
-          <div class="chart" data-chart role="img" aria-label={`${name} price chart`}></div>
-          <p class="status" data-chart-status>Loading chart…</p>
-        </div>
-      </section>
+    <div class="band">
+      <p class="quote">
+        <span class="price num" data-stat="price">–</span>
+        <span class="pill num" data-stat="change">–</span>
+      </p>
+      <p class="range24 num" aria-label="24 hour range">
+        <span><small>24h low</small><b data-stat="low">–</b></span>
+        <span class="trk" aria-hidden="true"><i data-range-dot></i></span>
+        <span><small>24h high</small><b data-stat="high">–</b></span>
+      </p>
+    </div>
+    <p class="status" data-stats-status hidden></p>
 
-      <section class="card stats-card" aria-label="Market statistics">
-        <p class="status" data-stats-status hidden></p>
-        <div class="stats" data-loading data-stats>
-          <div class="price-row">
-            <h2 class="price num" data-stat="price">–</h2>
-            <span class="pill num" data-stat="change">–</span>
+    <div class="layout">
+      <div class="main">
+        <section class="card chart-card" aria-label="Price chart">
+          <div class="toolbar">
+            <div class="legend">
+              <strong class="num" data-legend-price>–</strong>
+              <span class="muted num" data-legend-date></span>
+              <span class="pill num" data-range-change></span>
+            </div>
+            <div class="ranges" role="group" aria-label="Chart range">
+              {
+                ranges.map(([label, days]) => (
+                  <button class:list={{ active: days === "7" }} type="button" data-days={days} aria-pressed={days === "7"}>
+                    {label}
+                  </button>
+                ))
+              }
+            </div>
           </div>
-          <dl>
+          <div class="chart-wrap">
+            <div class="chart" data-chart role="img" aria-label={`${name} price chart`}></div>
+            <p class="status" data-chart-status>Loading chart…</p>
+          </div>
+          <dl class="ribbon num" aria-label="Price change">
             {
-              rows.map((r) => (
-                <div class="row">
-                  <dt>{r.label}</dt>
-                  <dd>
-                    <span class="num" data-stat={r.key}>–</span>
-                    {r.sub && <small class="num" data-stat={`${r.key}Sub`} />}
-                    {r.bar && (
-                      <span class="bar" data-bar hidden aria-hidden="true">
-                        <i />
-                      </span>
-                    )}
+              returns.map(([key, label]) => (
+                <div>
+                  <dt>{label}</dt>
+                  <dd data-stat={key}>–</dd>
+                  <dd class="rb" aria-hidden="true">
+                    <i data-ret-bar={key} />
                   </dd>
                 </div>
               ))
             }
           </dl>
+        </section>
+
+        <div class="sheets">
+          <section class="card sheet" aria-labelledby="sheet-market">
+            <h2 id="sheet-market">Market</h2>
+            <dl class="kv num">
+              <dt>Market cap</dt><dd data-stat="marketCap">–</dd>
+              <dt>Fully diluted valuation</dt><dd data-stat="fdv">–</dd>
+              <dt>Volume 24h</dt><dd data-stat="volume">–</dd>
+              <dt>Volume / market cap</dt><dd data-stat="turnover">–</dd>
+            </dl>
+          </section>
+          <section class="card sheet" aria-labelledby="sheet-supply">
+            <h2 id="sheet-supply">Supply</h2>
+            <dl class="kv num">
+              <dt>Circulating</dt>
+              <dd>
+                <span data-stat="circ">–</span>
+                <small data-stat="circSub"></small>
+                <span class="bar" data-bar hidden aria-hidden="true"><i></i></span>
+              </dd>
+              <dt>Total</dt><dd data-stat="total">–</dd>
+              <dt>Max</dt><dd data-stat="max">–</dd>
+            </dl>
+          </section>
+          <section class="card sheet records" aria-label="Price records">
+            <div>
+              <h2>All-time high</h2>
+              <p class="rec num" data-stat="ath">–</p>
+              <p class="rec-sub num" data-stat="athSub"></p>
+              <span class="gauge" aria-hidden="true"><i data-ath-gauge></i></span>
+            </div>
+            <div>
+              <h2>All-time low</h2>
+              <p class="rec num" data-stat="atl">–</p>
+              <p class="rec-sub num" data-stat="atlSub"></p>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
+
+      <Aside kind="coin" />
     </div>
   </div>
 </Base>
@@ -131,20 +165,24 @@ const rows = [
 </script>
 
 <style>
-  .back {
-    display: inline-block;
-    margin: 20px 0 12px;
+  .crumb {
+    display: flex;
+    gap: 8px;
+    margin: 20px 0 14px;
+    font-size: var(--text-sm);
     color: var(--muted);
   }
-  .back:hover {
+  .crumb a:hover {
+    color: var(--fg);
+  }
+  .crumb [aria-current] {
     color: var(--fg);
   }
   .head {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px 14px;
-    margin-bottom: 20px;
+    gap: 8px 12px;
   }
   .head img {
     border-radius: 50%;
@@ -153,23 +191,21 @@ const rows = [
     display: inline-block; /* an inline box cannot carry a view-transition-name */
   }
   h1 {
-    font-size: 26px;
+    font-size: 28px;
     letter-spacing: -0.02em;
     line-height: 1.2;
   }
-  .symbol {
-    margin-left: 4px;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--muted);
-  }
   .badge {
-    padding: 2px 10px;
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
     border-radius: 999px;
     background: var(--surface-2);
     border: 1px solid var(--border);
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-xs);
+    font-weight: 500;
   }
   .fav {
     margin-left: auto;
@@ -177,8 +213,74 @@ const rows = [
   .fav svg {
     fill: none;
   }
+  .fav[aria-pressed="true"] {
+    background: var(--surface);
+    border-color: var(--warn);
+    color: var(--fg);
+  }
   .fav[aria-pressed="true"] svg {
-    fill: currentColor;
+    fill: var(--warn);
+    stroke: var(--warn);
+  }
+
+  /* Price band: the price and where it sits in today's range. */
+  .band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 40px;
+    margin: 18px 0 20px;
+  }
+  .quote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .price {
+    font-size: var(--text-3xl);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .range24 {
+    display: grid;
+    grid-template-columns: auto minmax(120px, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+    flex: 0 1 380px;
+    padding-bottom: 4px;
+    font-size: var(--text-sm);
+  }
+  .range24 small {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .range24 > span:last-child {
+    text-align: right;
+  }
+  .range24 b {
+    font-weight: 600;
+  }
+  .trk {
+    position: relative;
+    height: 4px;
+    margin-bottom: 7px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--down), var(--surface-2) 50%, var(--up));
+  }
+  .trk i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--fg);
+    border: 2px solid var(--bg);
+    translate: -50% -50%;
+    transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .layout {
@@ -186,16 +288,25 @@ const rows = [
     gap: 16px;
     margin-bottom: 24px;
   }
-  @media (min-width: 900px) {
+  .main {
+    min-width: 0;
+  }
+  @media (min-width: 1100px) {
     .layout {
-      grid-template-columns: 2fr 1fr;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: start;
+    }
+  }
+  @media (min-width: 640px) and (max-width: 1099px) {
+    .layout :global(.aside) {
+      grid-template-columns: 1fr 1fr;
       align-items: start;
     }
   }
 
-  .chart-card,
-  .stats-card {
-    padding: 16px;
+  .chart-card {
+    padding: 16px 16px 0;
+    overflow: hidden;
   }
   .toolbar {
     display: flex;
@@ -213,18 +324,39 @@ const rows = [
     min-height: 28px;
   }
   .legend strong {
-    font-size: 20px;
+    font-size: var(--text-lg);
   }
   .muted {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .ranges {
-    display: flex;
-    gap: 4px;
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
   }
-  .ranges .ctrl {
+  .ranges button {
+    height: 26px;
     padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+  }
+  .ranges button:hover {
+    color: var(--fg);
+  }
+  .ranges button.active {
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
   }
   .chart-wrap {
     position: relative;
@@ -250,10 +382,73 @@ const rows = [
     display: none;
   }
 
+  /* Returns ribbon: five horizons, each bar grows from the centre tick, scaled to the largest move. */
+  .ribbon {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 12px -16px 0;
+    border-top: 1px solid var(--border);
+  }
+  .ribbon > div {
+    min-width: 0;
+    padding: 10px 14px 12px;
+  }
+  .ribbon > div + div {
+    border-left: 1px solid var(--hair);
+  }
+  .ribbon dt {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .ribbon dd {
+    font-weight: 600;
+  }
+  .rb {
+    position: relative;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--surface-2);
+  }
+  .rb::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -2px;
+    width: 1px;
+    height: 8px;
+    background: var(--muted);
+  }
+  .rb i {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 0;
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rb i.up {
+    left: 50%;
+    background: var(--up);
+  }
+  .rb i.down {
+    right: 50%;
+    background: var(--down);
+  }
+  @media (max-width: 480px) {
+    .ribbon > div {
+      padding-inline: 8px;
+    }
+    .ribbon dd {
+      font-size: var(--text-xs);
+    }
+  }
+
   .pill {
     padding: 2px 10px;
     border-radius: 999px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 600;
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
@@ -261,38 +456,55 @@ const rows = [
     display: none;
   }
 
-  .price-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    margin-bottom: 8px;
+  /* Market, Supply, Records */
+  .sheets {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
   }
-  .price {
-    font-size: 34px;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+  @media (min-width: 640px) {
+    .sheets {
+      grid-template-columns: 1fr 1fr;
+    }
+    .records {
+      grid-column: 1 / -1;
+    }
   }
-  .row {
+  .sheet {
+    padding: 16px;
+  }
+  .sheet h2 {
+    margin-bottom: 4px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .kv {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid var(--border);
+    column-gap: 12px;
+    font-size: var(--text-sm);
   }
-  dt {
+  .kv dt,
+  .kv dd {
+    padding: 9px 0;
+    border-top: 1px solid var(--hair);
+  }
+  .kv dt {
     color: var(--muted);
   }
-  dd {
+  .kv dd {
     text-align: right;
     font-weight: 600;
   }
-  dd small {
+  .kv dd small {
     display: block;
     min-height: 1.2em;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 400;
     color: var(--muted);
+  }
+  .coin-page:not([data-loading]) .kv dd small:empty {
+    display: none;
   }
   .bar {
     display: block;
@@ -313,6 +525,48 @@ const rows = [
     background: var(--accent);
     transition: width 0.6s ease;
   }
+  .records {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 0;
+  }
+  .records > div {
+    min-width: 0;
+    padding: 16px;
+  }
+  .records > div + div {
+    border-left: 1px solid var(--border);
+  }
+  .records h2 {
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .rec {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .rec-sub {
+    min-height: 1.5em;
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+  .gauge {
+    position: relative;
+    display: block;
+    height: 6px;
+    margin-top: 10px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .gauge i {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 3px;
+    background: var(--accent);
+    transition: width 0.6s ease;
+  }
 
   [data-loading] [data-stat] {
     display: inline-block;
@@ -323,8 +577,11 @@ const rows = [
     background-size: 200% 100%;
     animation: shimmer 1.2s linear infinite;
   }
+  [data-loading] [data-stat]:empty {
+    min-height: 1em;
+  }
   [data-loading] .price {
-    min-width: 9ch;
+    min-width: 7ch;
   }
   @keyframes shimmer {
     to {

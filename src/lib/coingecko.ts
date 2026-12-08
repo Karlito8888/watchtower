@@ -63,12 +63,19 @@ export class RateLimitError extends Error {
   }
 }
 
+/** Tells the header when the data on screen was fetched: `data:fresh` with the fetch time in ms. */
+const fresh = (at: number) =>
+  document.dispatchEvent(new CustomEvent<number>("data:fresh", { detail: at }));
+
 async function get<T>(path: string, ttlMs: number): Promise<T> {
   const key = `cg:${path}`;
   const hit = sessionStorage.getItem(key);
   if (hit) {
     const { at, data } = JSON.parse(hit) as { at: number; data: T };
-    if (Date.now() - at < ttlMs) return data;
+    if (Date.now() - at < ttlMs) {
+      fresh(at);
+      return data;
+    }
   }
   // Verified 2026-10-17: CoinGecko's 429 carries no CORS headers, so the browser surfaces it as
   // a network TypeError, never as a readable 429. Both paths mean the same thing to the user.
@@ -78,11 +85,13 @@ async function get<T>(path: string, ttlMs: number): Promise<T> {
   if (res.status === 429) throw new RateLimitError();
   if (!res.ok) throw new Error(`CoinGecko ${res.status} on ${path}`);
   const data = (await res.json()) as T;
+  const at = Date.now();
   try {
-    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+    sessionStorage.setItem(key, JSON.stringify({ at, data }));
   } catch {
     // Quota exceeded (sparklines for 250 coins are ~400 kB): serve uncached, nothing lost.
   }
+  fresh(at);
   return data;
 }
 

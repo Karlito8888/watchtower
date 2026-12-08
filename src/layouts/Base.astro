@@ -51,18 +51,26 @@ const [builder, builderUrl] = Astro.site!.hostname.endsWith("charlesbourgault.co
           </svg>
           Watchtower
         </a>
-        <label class="visually-hidden" for="currency">Currency</label>
-        <select id="currency" class="ctrl" data-currency aria-label="Currency">
-          <option value="usd">USD</option>
-          <option value="eur">EUR</option>
-          <option value="php">PHP</option>
-        </select>
-        <button class="ctrl" data-theme-toggle type="button" aria-label="Toggle colour theme">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path class="icon-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-            <g class="icon-sun"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></g>
-          </svg>
-        </button>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/" aria-current={/^\/(index(\.html)?)?$/.test(Astro.url.pathname) ? "page" : undefined}>Markets</a>
+        </nav>
+        <div class="head-end">
+          <p class="fresh" data-fresh hidden title="Time since the data on this page was fetched from CoinGecko">
+            <i aria-hidden="true"></i><span data-fresh-text></span>
+          </p>
+          <label class="visually-hidden" for="currency">Currency</label>
+          <select id="currency" class="ctrl" data-currency aria-label="Currency">
+            <option value="usd">USD</option>
+            <option value="eur">EUR</option>
+            <option value="php">PHP</option>
+          </select>
+          <button class="ctrl" data-theme-toggle type="button" aria-label="Toggle colour theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path class="icon-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+              <g class="icon-sun"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></g>
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -71,8 +79,8 @@ const [builder, builderUrl] = Astro.site!.hostname.endsWith("charlesbourgault.co
     </main>
 
     <footer class="site-footer container">
-      Data by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a>, public API, refreshed every minute.
-      Built with Astro by <a href={builderUrl} rel="noopener">{builder}</a>.
+      <span>Data by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a>, public API, refreshed every minute.</span>
+      <span>Built with Astro by <a href={builderUrl} rel="noopener">{builder}</a>.</span>
     </footer>
 
     <script>
@@ -86,7 +94,28 @@ const [builder, builderUrl] = Astro.site!.hostname.endsWith("charlesbourgault.co
         select.onchange = () => setCurrency(select.value as Currency);
         const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]")!;
         toggle.onclick = () => setTheme(getTheme() === "dark" ? "light" : "dark");
+        tick();
       }
+
+      // Freshness: the newest fetch time any CoinGecko response reported on this visit.
+      let fetchedAt = 0;
+      function tick() {
+        const el = document.querySelector<HTMLElement>("[data-fresh]");
+        if (!el || !fetchedAt) return;
+        const s = Math.max(0, Math.round((Date.now() - fetchedAt) / 1000));
+        el.hidden = false;
+        el.dataset.stale = String(s > 120);
+        el.querySelector("[data-fresh-text]")!.textContent =
+          s < 60 ? `Updated ${s} s ago` : `Updated ${Math.round(s / 60)} min ago`;
+      }
+      document.addEventListener("data:fresh", (e) => {
+        fetchedAt = Math.max(fetchedAt, (e as CustomEvent<number>).detail);
+        tick();
+      });
+      setInterval(tick, 5000);
+      // Each page reports its own data: cache hits dispatch `data:fresh` with their original fetch time.
+      document.addEventListener("astro:before-swap", () => (fetchedAt = 0));
+
       bind();
       document.addEventListener("astro:after-swap", bind);
     </script>

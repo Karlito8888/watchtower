@@ -10,14 +10,8 @@ import {
 } from "../lib/coingecko";
 import { getCurrency, getFavourites, toggleFavourite, type PrefsChange } from "../lib/prefs";
 import { compact, money, percent } from "../lib/format";
+import { isStable } from "../lib/reading";
 import { countTo, pop, reduced, vtName } from "./fx";
-
-const STABLES: Record<string, true> = Object.fromEntries(
-  "usdt usdc dai busd tusd usdd fdusd usde pyusd usds frax lusd gusd usdp eurc eurt ust"
-    .split(" ")
-    .map((s) => [s, true]),
-);
-const isStable = (m: Market) => m.symbol.toLowerCase() in STABLES || /usd/i.test(m.name);
 
 const SORTS: Record<string, (m: Market) => number | string | null> = {
   rank: (m) => m.market_cap_rank,
@@ -97,11 +91,31 @@ function stat(
 function renderBanner(g: Global | null, vs: Currency) {
   const chg = g?.market_cap_change_percentage_24h_usd;
   const pct = (n: number) => `${n.toFixed(1)}%`;
-  stat("cap", g?.total_market_cap[vs], (n) => compact(n, vs));
-  stat("capchg", chg, (n) => `${percent(n)} 24h`, tone(chg), "");
-  stat("vol", g?.total_volume[vs], (n) => compact(n, vs));
-  stat("btc", g?.market_cap_percentage.btc, pct);
-  stat("eth", g?.market_cap_percentage.eth, pct);
+  const cap = g?.total_market_cap[vs];
+  const vol = g?.total_volume[vs];
+  const btc = g?.market_cap_percentage.btc;
+  const eth = g?.market_cap_percentage.eth;
+  stat("cap", cap, (n) => compact(n, vs));
+  stat("capchg", chg, (n) => `${percent(n)} 24h`, `sub ${tone(chg)}`, "");
+  stat("vol", vol, (n) => compact(n, vs));
+  stat(
+    "volshare",
+    cap && vol != null ? (vol / cap) * 100 : null,
+    (n) => `${n.toFixed(2)}% of market cap`,
+    "sub",
+    "",
+  );
+  stat("btc", btc, pct);
+  stat("eth", eth, pct);
+  stat(
+    "pair",
+    btc != null && eth != null ? btc + eth : null,
+    (n) => `BTC + ETH: ${pct(n)}`,
+    "sub",
+    "",
+  );
+  q("[data-dom='btc']").style.width = `${btc ?? 0}%`;
+  q("[data-dom='eth']").style.width = `${eth ?? 0}%`;
   stat("coins", g?.active_cryptocurrencies, (n) =>
     new Intl.NumberFormat("en-US").format(Math.round(n)),
   );
@@ -218,9 +232,7 @@ function syncControls() {
   root
     .querySelectorAll<HTMLElement>("[data-tab]")
     .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === view.tab)));
-  root
-    .querySelectorAll<HTMLElement>("[data-top]")
-    .forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.top! === view.top)));
+  q<HTMLSelectElement>("[data-top-select]").value = String(view.top);
   q("[data-hide]").setAttribute("aria-pressed", String(view.hide));
   q("[data-fav-count]").textContent = String(getFavourites().size);
 }
@@ -292,6 +304,10 @@ function init() {
     view.dir = view.sort === "rank" ? 1 : -1;
     if (ctx?.data.length) apply();
   });
+  q<HTMLSelectElement>("[data-top-select]").addEventListener("change", (e) => {
+    view.top = Number((e.target as HTMLSelectElement).value);
+    if (ctx?.data.length) apply();
+  });
 
   root.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
@@ -303,7 +319,6 @@ function init() {
     let el: HTMLElement | null;
     if ((el = hit("[data-star]"))) toggleFavourite(el.closest<HTMLElement>("tr")!.dataset.id!);
     else if ((el = hit("[data-tab]"))) ((view.tab = el.dataset.tab as typeof view.tab), redraw());
-    else if ((el = hit("[data-top]"))) ((view.top = +el.dataset.top!), redraw());
     else if (hit("[data-hide]")) ((view.hide = !view.hide), redraw());
     else if (hit("[data-retry]")) load(false);
     else if ((el = hit("th[data-sort]"))) {
@@ -339,6 +354,14 @@ document.addEventListener("prefs:change", (e) => {
     syncStars();
     if (ctx.data.length) apply();
   }
+});
+// "/" jumps to the search field, as on most data sites; typing in a field keeps the character.
+document.addEventListener("keydown", (e) => {
+  const t = e.target as HTMLElement;
+  if (!ctx || e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (t.isContentEditable || /^(input|select|textarea)$/i.test(t.tagName)) return;
+  e.preventDefault();
+  q<HTMLInputElement>("[data-search]").focus();
 });
 document.addEventListener("scene:focus", (e) => {
   if (!ctx) return;

@@ -35,16 +35,28 @@ set follows the market. A coin outside the top 250 lands on `src/pages/404.astro
 
 ## Layout
 
-- `src/layouts/Base.astro`: head, sticky header with the currency `<select>` and the theme
-  toggle, footer. The theme is applied inline before first paint.
-- `src/lib/prefs.ts`: currency, favourites and theme in `localStorage`; every setter dispatches
-  `prefs:change` on `document`, pages listen and re-render.
-- `src/pages/index.astro` + `src/scripts/market.ts`: global banner, toolbar, table. View state
+- `src/layouts/Base.astro`: head, sticky header with the Markets link, the data freshness line
+  (`Updated N s ago`, fed by `data:fresh` from `src/lib/coingecko.ts`, reset on each navigation),
+  the currency `<select>` and the theme toggle, footer. The theme is applied inline before first paint.
+- `src/lib/prefs.ts`: currency, favourites, recently viewed coins (6, pushed by each coin page) and
+  theme in `localStorage`; every setter dispatches `prefs:change` on `document`, pages listen and re-render.
+- `src/lib/format.ts`: percentages always carry two decimals and a true minus sign (U+2212),
+  currency amounts in compact form two decimals, so table columns line up.
+- `src/pages/index.astro` + `src/scripts/market.ts`: global strip, toolbar, table. View state
   (query, tab, sort, top N) lives in module scope, never in storage. Every cell carries a
-  `c-<column>` class; four CSS tiers drop columns by usefulness (1400, 1200, 1024, 768 px), and
-  under 768 px each row is a two-line grid card with no `<thead>`, the toolbar `<select>` sorts.
-- `src/pages/coin/[id].astro` + `src/scripts/coin.ts`: static shell from build-time props,
-  chart and stats filled client-side.
+  `c-<column>` class; four tiers drop columns by usefulness, as container queries on the table's
+  column (`board`: 1350, 1160, 985, 730 px), and under 730 px each row is a two-line grid card with
+  no `<thead>`, the toolbar sort `<select>` replaces the headers. `/` focuses the search.
+- `src/components/Aside.astro` + `src/scripts/aside.ts` + `src/lib/reading.ts` (pure, tested in
+  `reading.test.ts`): context rail filled from the latest `market:data`, never its own fetch. Home:
+  market reading (generated sentence, breadth, best and worst 24h, stablecoins left out) and
+  watchlist (favourites with sparklines, recently viewed). Coin page: against Bitcoin over 7 days
+  (Ethereum on Bitcoin's page, from the sparklines), rank neighbours, watchlist. From 1200 px it
+  sticks beside the table (which then shows 6 data columns), below it sits above the table.
+- `src/pages/coin/[id].astro` + `src/scripts/coin.ts`: static shell from build-time props; price
+  band with the 24h range, chart with the returns ribbon (1h to 1y) attached, Market, Supply and
+  Records sheets, all filled client-side. The ATH is a dashed price line only when it happened
+  inside the range on screen. `coin.ts` dispatches `market:data` so the aside reuses its one call.
 - `src/scripts/fx.ts`: the motion helpers shared by both pages (`reduced`, `countTo`, `pop`,
   `vtName`).
 - `src/components/Constellation.astro` + `src/scripts/constellation-boot.ts` +
@@ -54,11 +66,15 @@ set follows the market. A coin outside the top 250 lands on `src/pages/404.astro
   resets, click dives the camera then navigates to the coin. `src/scripts/webgl-gate.ts` starts
   it only with WebGL 2, without reduced motion, after load and idle, and owns the pause button.
   Without it the block shows a static CSS gradient.
-- Table and scene talk only through `document` events: `market:data` (all coins),
-  `market:visible` (ids the table currently shows; others dim), `market:focus` (hovered row id or
-  null; the point flares), `scene:focus` (picked point id or null; the row gets `.is-focus`).
-- `src/styles/global.css`: tokens (`--bg --surface --border --fg --muted --accent --up --down`)
-  with a light variant under `html[data-theme="light"]`; components use only tokens.
+- Table, aside and scene talk only through `document` events: `market:data` (all coins),
+  `market:visible` (ids the table currently shows; others dim), `market:focus` (hovered row or
+  aside coin id, or null; the point flares), `scene:focus` (picked point id or null; the row gets
+  `.is-focus`).
+- `src/styles/global.css`: colour tokens (`--bg --surface --border --fg --muted --accent --up
+  --down`) with a light variant under `html[data-theme="light"]`, the type scale (`--text-xs` to
+  `--text-3xl`) and `--hair` for rules inside a card; components use only tokens.
+- `PRODUCT.md` and `.impeccable/surfaces/`: product truth and the coin page direction contract
+  for the `impeccable` design skill.
 
 ## Commands
 

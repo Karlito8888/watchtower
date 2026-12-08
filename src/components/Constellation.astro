@@ -5,8 +5,13 @@
 
 <div class="constellation" data-constellation>
   <canvas aria-hidden="true"></canvas>
-  <p class="caption">
-    250 coins. Size is market cap, colour is 24h change.
+  <p class="legend">
+    <b>250 coins</b>
+    <span><i class="dot dot-up"></i>up 24h</span>
+    <span><i class="dot dot-down"></i>down 24h</span>
+    <span>size is market cap</span>
+  </p>
+  <p class="hint">
     <span class="hint-mouse">Hover a point, drag to spin, scroll to zoom.</span>
     <span class="hint-touch">Tap a point, drag to spin, pinch to zoom.</span>
   </p>
@@ -54,15 +59,50 @@
   canvas.is-live {
     opacity: 1;
   }
-  .caption {
+  .legend {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    max-width: calc(100% - 110px);
+    margin: 0;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .legend b {
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+  }
+  .dot-up {
+    background: var(--up);
+  }
+  .dot-down {
+    background: var(--down);
+  }
+  .hint {
     position: absolute;
     left: 16px;
     bottom: 12px;
     z-index: 1;
-    max-width: calc(100% - 110px);
-    pointer-events: none;
     margin: 0;
-    font-size: 12px;
+    pointer-events: none;
+    font-size: var(--text-xs);
     color: var(--muted);
     text-shadow: 0 0 6px var(--surface), 0 0 12px var(--surface);
   }
@@ -115,19 +155,21 @@
   .scene-toggle {
     position: absolute;
     right: 12px;
-    bottom: 10px;
+    top: 10px;
     z-index: 1;
     height: 28px;
     padding: 0 12px;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .scene-toggle[hidden] {
     display: none;
   }
   @media (max-width: 767px) {
-    .hint-mouse,
-    .hint-touch {
-      display: none; /* the legend alone already takes two lines */
+    .hint {
+      display: none; /* the legend says what the points mean; touch hints crowd a short canvas */
+    }
+    .legend {
+      border-radius: 12px;
     }
     .constellation {
       height: 200px;

@@ -3,15 +3,23 @@ import {
   AreaSeries,
   ColorType,
   createChart,
+  LineStyle,
   type AreaData,
   type ChartOptions,
   type AreaSeriesPartialOptions,
   type DeepPartial,
+  type IPriceLine,
   type UTCTimestamp,
 } from "lightweight-charts";
-import { fetchChart, fetchMarkets, RateLimitError } from "../lib/coingecko";
+import { fetchChart, fetchMarkets, RateLimitError, type Market } from "../lib/coingecko";
 import { compact, dateShort, money, percent } from "../lib/format";
-import { getCurrency, getFavourites, toggleFavourite, type PrefsChange } from "../lib/prefs";
+import {
+  getCurrency,
+  getFavourites,
+  pushRecent,
+  toggleFavourite,
+  type PrefsChange,
+} from "../lib/prefs";
 import { countTo, pop, reduced } from "./fx";
 
 type Days = number | "max";
@@ -52,10 +60,10 @@ function init() {
   if (!root) return;
   const { coin: id, name } = root.dataset as { coin: string; name: string };
   const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const page: HTMLElement = root; // hoisted function declarations below do not see the null check
   const box = q("[data-chart]");
   const chartStatus = q("[data-chart-status]");
   const statsStatus = q("[data-stats-status]");
-  const stats = q("[data-stats]");
   const legendPrice = q("[data-legend-price]");
   const legendDate = q("[data-legend-date]");
   const rangeChange = q("[data-range-change]");
@@ -66,6 +74,8 @@ function init() {
   let days: Days = 7;
   let vs = getCurrency();
   let points: Point[] = [];
+  let coin: Market | undefined;
+  let athLine: IPriceLine | undefined;
   let chartRun = 0;
   let statsRun = 0;
   let revealed = false;
@@ -110,13 +120,33 @@ function init() {
     el.append(document.createElement("br"), btn);
   }
 
+  /** The all-time high as a dashed price line, only when it happened inside the range on screen. */
+  function syncAth() {
+    if (athLine) series.removePriceLine(athLine);
+    athLine = undefined;
+    if (!coin?.ath || !points.length || Date.parse(coin.ath_date) / 1000 < points[0].time) return;
+    const muted = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim();
+    athLine = series.createPriceLine({
+      price: coin.ath,
+      color: muted,
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: "ATH",
+    });
+  }
+
   async function loadStats() {
     const run = ++statsRun;
-    stats.dataset.loading = "";
+    page.dataset.loading = "";
     statsStatus.hidden = true;
     try {
-      const m = (await fetchMarkets(vs)).find((x) => x.id === id);
+      const list = await fetchMarkets(vs);
       if (!alive || run !== statsRun) return;
+      // The aside reads the same list: no second call.
+      document.dispatchEvent(new CustomEvent<Market[]>("market:data", { detail: list }));
+      const m = list.find((x) => x.id === id);
+      coin = m;
       if (!m) {
         statsStatus.hidden = false;
         statsStatus.dataset.kind = "";
@@ -125,16 +155,42 @@ function init() {
       }
       const change = m.price_change_percentage_24h_in_currency;
       countTo(q('[data-stat="price"]'), m.current_price, (n) => money(n, vs));
-      set("change", percent(change));
+      set("change", `${percent(change)} 24h`);
       tone(q('[data-stat="change"]'), change);
+      set("low", money(m.low_24h, vs));
+      set("high", money(m.high_24h, vs));
+      const lo = m.low_24h ?? m.current_price;
+      const span = (m.high_24h ?? m.current_price) - lo;
+      const at = span > 0 ? Math.min(100, Math.max(0, ((m.current_price - lo) / span) * 100)) : 50;
+      q("[data-range-dot]").style.left = `${at}%`;
+
+      const moves = {
+        h1: m.price_change_percentage_1h_in_currency,
+        h24: change,
+        d7: m.price_change_percentage_7d_in_currency,
+        d30: m.price_change_percentage_30d_in_currency,
+        y1: m.price_change_percentage_1y_in_currency,
+      };
+      const scale = Math.max(1, ...Object.values(moves).map((v) => Math.abs(v ?? 0)));
+      for (const [key, v] of Object.entries(moves)) {
+        const cell = q(`[data-stat="${key}"]`);
+        cell.textContent = percent(v);
+        tone(cell, v);
+        const bar = q(`[data-ret-bar="${key}"]`);
+        bar.className = v == null || v === 0 ? "" : v > 0 ? "up" : "down";
+        bar.style.width = `${(Math.abs(v ?? 0) / scale) * 50}%`;
+      }
+
       countTo(q('[data-stat="marketCap"]'), m.market_cap, (n) => compact(n, vs));
       set("fdv", compact(m.fully_diluted_valuation, vs));
       countTo(q('[data-stat="volume"]'), m.total_volume, (n) => compact(n, vs));
-      set("high", money(m.high_24h, vs));
-      set("low", money(m.low_24h, vs));
+      set(
+        "turnover",
+        m.market_cap ? `${((m.total_volume / m.market_cap) * 100).toFixed(2)}%` : "–",
+      );
       set("circ", compact(m.circulating_supply));
       set("total", compact(m.total_supply));
-      set("max", compact(m.max_supply));
+      set("max", m.max_supply ? compact(m.max_supply) : "No cap");
       const bar = q("[data-bar]");
       bar.hidden = !m.max_supply;
       if (m.max_supply) {
@@ -146,9 +202,12 @@ function init() {
       }
       set("ath", money(m.ath, vs));
       set("athSub", `${dateShort(m.ath_date)} · ${percent(m.ath_change_percentage)} from ATH`);
+      q("[data-ath-gauge]").style.width =
+        `${m.ath ? Math.min(100, (m.current_price / m.ath) * 100) : 0}%`;
       set("atl", money(m.atl, vs));
-      set("atlSub", dateShort(m.atl_date));
-      delete stats.dataset.loading;
+      set("atlSub", `${dateShort(m.atl_date)} · ${percent(m.atl_change_percentage)} since`);
+      delete page.dataset.loading;
+      syncAth();
     } catch (err) {
       if (alive && run === statsRun) fail(statsStatus, err, loadStats);
     }
@@ -193,6 +252,7 @@ function init() {
       show(last);
       box.ariaLabel = `${name} price chart, ${money(first.value, vs)} to ${money(last.value, vs)}`;
       chartStatus.hidden = true;
+      syncAth();
     } catch (err) {
       if (alive && run === chartRun) fail(chartStatus, err, loadChart);
     }
@@ -235,6 +295,7 @@ function init() {
         const next = palette();
         chart.applyOptions(next.chart);
         series.applyOptions(next.series);
+        syncAth();
       }
       if (key === "currency") {
         vs = getCurrency();
@@ -245,6 +306,7 @@ function init() {
     { signal },
   );
 
+  pushRecent(id);
   loadStats();
   loadChart();
 }

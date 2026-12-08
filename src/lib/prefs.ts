@@ -4,7 +4,7 @@
 import { CURRENCIES, type Currency } from "./coingecko";
 
 export type Theme = "dark" | "light";
-export type PrefsChange = { key: "currency" | "favourites" | "theme" };
+export type PrefsChange = { key: "currency" | "favourites" | "recent" | "theme" };
 
 const emit = (key: PrefsChange["key"]) =>
   document.dispatchEvent(new CustomEvent<PrefsChange>("prefs:change", { detail: { key } }));
@@ -32,6 +32,20 @@ export function toggleFavourite(id: string): boolean {
   localStorage.setItem("favourites", JSON.stringify([...favs]));
   emit("favourites");
   return on;
+}
+
+/** Coin ids from the most recent page view backwards, at most 6. */
+export function getRecent(): string[] {
+  try {
+    return (JSON.parse(localStorage.getItem("recent") ?? "[]") as string[]).slice(0, 6);
+  } catch {
+    return [];
+  }
+}
+export function pushRecent(id: string) {
+  const next = [id, ...getRecent().filter((x) => x !== id)].slice(0, 6);
+  localStorage.setItem("recent", JSON.stringify(next));
+  emit("recent");
 }
 
 /** Stored theme, or the OS preference when the user never chose. */

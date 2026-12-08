@@ -9,9 +9,10 @@
   `astro:before-swap`. Every animation is skipped under `prefers-reduced-motion`.
 - Components use only the tokens of `src/styles/global.css`; the theme is applied inline before
   first paint.
-- The table and the constellation scene talk only through `document` events (`market:data`,
-  `market:visible`, `market:focus`, `scene:focus`). Table view state lives in module scope,
-  never in storage; every `src/lib/prefs.ts` setter dispatches `prefs:change`.
+- The table, the aside and the constellation scene talk only through `document` events
+  (`market:data`, `market:visible`, `market:focus`, `scene:focus`); the aside never fetches.
+  Table view state lives in module scope, never in storage; every `src/lib/prefs.ts` setter
+  dispatches `prefs:change`.
 - Deploy is a push to `main`. Two Cloudflare accounts are involved: the `watchtower` Worker
   uses `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`, the `watchtower-charlesbourgault`
   Worker uses the `CHARLESBOURGAULT_`-prefixed pair. Never cross them.

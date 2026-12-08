@@ -15,24 +15,27 @@ export function money(value: number | null | undefined, vs: Currency): string {
   }).format(value);
 }
 
-/** Market caps and volumes: $1.64T, €25.1B. */
+/** Market caps and volumes: $1.64T, €25.10B, two decimals so a column lines up. Supplies (no `vs`): 21M. */
 export function compact(value: number | null | undefined, vs?: Currency): string {
   if (value == null) return "–";
   return new Intl.NumberFormat(LOCALE, {
     notation: "compact",
     maximumFractionDigits: 2,
-    ...(vs ? { style: "currency", currency: vs.toUpperCase() } : {}),
+    ...(vs ? { style: "currency", currency: vs.toUpperCase(), minimumFractionDigits: 2 } : {}),
   }).format(value);
 }
 
-/** +1.23% / -0.67%, sign always shown. */
+/** +1.23% / −0.60%: sign always shown, two decimals, a true minus as wide as the plus. */
 export function percent(value: number | null | undefined): string {
   if (value == null) return "–";
   return new Intl.NumberFormat(LOCALE, {
     style: "percent",
     signDisplay: "exceptZero",
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value / 100);
+  })
+    .format(value / 100)
+    .replace("-", "\u2212");
 }
 
 export const dateShort = (iso: string | number) =>
