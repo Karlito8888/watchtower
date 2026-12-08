@@ -82,7 +82,12 @@ function init() {
   if (!reduced()) box.style.opacity = "0"; // revealed when the first data lands, so the empty grid never flashes
 
   const colours = palette();
-  const chart = createChart(box, { autoSize: true, ...colours.chart });
+  const chart = createChart(box, {
+    autoSize: true,
+    // On phones the chart fills the screen: a vertical swipe must scroll the page, not the chart.
+    handleScroll: { vertTouchDrag: false },
+    ...colours.chart,
+  });
   const series = chart.addSeries(AreaSeries, {
     ...colours.series,
     lineWidth: 2,
