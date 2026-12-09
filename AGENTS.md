@@ -4,7 +4,10 @@
 
 - `vp run dev` serves http://localhost:4350 (port in the package script) as a detached daemon; end it with `vp exec astro dev stop`.
 - `vp run gate` runs `astro check`, `vp check` (Oxfmt, Oxlint type-aware, from `vite.config.ts`) and `astro build`: what CI runs. `.astro` files are covered by `astro check` only.
-- Deploy: a push to `main` runs `deploy.yml`, which builds twice. The gate build (`SITE_DOMAIN` unset, so `charmaweb.com`) goes to Worker `watchtower` (secret `CLOUDFLARE_API_TOKEN`, variable `CLOUDFLARE_ACCOUNT_ID`, same as `abaddon`); then `SITE_DOMAIN=charlesbourgault.com vp run build` goes to `wrangler deploy --env charlesbourgault` (Worker `watchtower-charlesbourgault`, secret `CHARLESBOURGAULT_CLOUDFLARE_API_TOKEN`, variable `CHARLESBOURGAULT_CLOUDFLARE_ACCOUNT_ID`).
+- Deploy: a push to `main` runs `deploy.yml`, which builds twice.
+  - Gate build (`SITE_DOMAIN` unset, so `charmaweb.com`): Worker `watchtower`, secret `CLOUDFLARE_API_TOKEN`, variable `CLOUDFLARE_ACCOUNT_ID` (same as `abaddon`).
+  - Then `SITE_DOMAIN=charlesbourgault.com vp run build` goes to `wrangler deploy --env charlesbourgault`.
+  - That Worker is `watchtower-charlesbourgault`, with secret `CHARLESBOURGAULT_CLOUDFLARE_API_TOKEN` and variable `CHARLESBOURGAULT_CLOUDFLARE_ACCOUNT_ID`.
 - `site` in `astro.config.mjs` drives the canonical, `robots.txt` and the footer credit.
 
 ## Data
