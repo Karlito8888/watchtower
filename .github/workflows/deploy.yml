@@ -7,7 +7,7 @@ on:
 permissions: { contents: read }
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, watchtower]
     steps:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
