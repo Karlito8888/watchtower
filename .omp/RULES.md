@@ -1,10 +1,9 @@
 # watchtower: hard requirements
 
-- Commands: `vp run dev`, `vp run gate` (astro check + vp check + astro build, what CI runs).
-  Never `vp dev` or `vp build` here: they start bare Vite, Astro runs through the package scripts.
+- Never `vp dev` or `vp build` here: they start bare Vite. Astro runs through the package scripts (`vp run dev`, `vp run gate`).
 - CoinGecko is called from the browser with no API key. `src/lib/coingecko.ts` is the only
   place that knows its URLs. Any fetch rejection is treated as a rate limit on purpose
-  (a 429 carries no CORS headers): do not "fix" that.
+  (a 429 carries no CORS headers, so the browser reports a network `TypeError`): do not "fix" that.
 - Every page script initialises on `astro:page-load`, is idempotent, and disposes on
   `astro:before-swap`. Every animation is skipped under `prefers-reduced-motion`.
 - Components use only the tokens of `src/styles/global.css`; the theme is applied inline before
