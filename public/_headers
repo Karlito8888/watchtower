@@ -7,3 +7,7 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Same site as watchtower.charmaweb.com, the copy kept in search.
+https://watchtower.charlesbourgault.com/*
+  X-Robots-Tag: noindex
